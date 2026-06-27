@@ -63,7 +63,30 @@ the full 0–1 range and reserve >0.9/<0.1 for unambiguous cases — this
 produced properly spread-out scores (0.038–0.937 across test inputs) and
 is documented here since it wasn't anticipated in `planning.md`.
 
-## Milestone 5: (not started)
+## Milestone 5: Production layer
+
+**Built**: `labels.py` (the three exact label strings from `planning.md`,
+wired into `/submit`). `POST /appeal` in `app.py` — looks up the
+submission by `content_id`, flips `status` to `under_review`, inserts an
+appeal row, returns a confirmation; 404s if `content_id` doesn't exist.
+Rate limiting via Flask-Limiter on `/submit`: `10 per minute; 100 per
+day`. Audit log already structured from M3/M4; appeals now show up
+alongside their original submission via `storage.get_log`'s join.
+
+**Rate limit reasoning**: 10/minute reflects that a real creator
+submitting their own work rarely posts more than a few pieces per
+minute; 100/day allows a prolific creator room across a full day while
+still blocking a flooding script, which would otherwise blow past both
+limits almost immediately.
+
+**Tested**: submitted clearly-human text, appealed it with creator
+reasoning, confirmed via `GET /log` that `status` flipped to
+`under_review` and the appeal entry (with `creator_reasoning` and
+timestamp) appears nested under the original submission. Sent 12 rapid
+`/submit` requests: first 10 returned `200`, requests 11-12 returned
+`429`.
+
+**Divergence from spec**: none.
 
 ## Milestone 6: (not started)
 
