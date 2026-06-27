@@ -290,6 +290,42 @@ appeal:
 }
 ```
 
+## Stretch: Multi-Modal Support
+
+`POST /submit` now accepts a `content_type` field — `"text"` (default,
+unchanged behavior) or `"image_metadata"`. For `image_metadata`, the body
+includes a `metadata` object with the kind of fields a real camera/phone
+embeds (`camera_model`, `gps_coordinates`, `creation_timestamp`) plus an
+optional `software_tag`.
+
+**Signal used**: a dedicated `get_metadata_signal` (see
+[`signals.py`](signals.py)) — the text signals (LLM judgment,
+stylometrics, repetition) don't apply to structured metadata, so this
+content type gets its own:
+- If `software_tag` names a known generative-image tool (Midjourney,
+  DALL-E, Stable Diffusion, Adobe Firefly) → scores 0.9 (strong AI signal
+  — the tool's own export tag is direct evidence).
+- Otherwise, score is `1 - (present camera fields / 3)` across
+  `camera_model`, `gps_coordinates`, `creation_timestamp` — genuine
+  photos almost always have all three; generated images typically have
+  none.
+
+Everything downstream — confidence bands, label generation, audit log,
+provenance certificate — is unchanged; only signal computation branches
+on `content_type`.
+
+**Real comparison:**
+
+| Input | `metadata_score` | `attribution` |
+|---|---|---|
+| `{camera_model: "Canon EOS R5", gps_coordinates: "37.7749,-122.4194", creation_timestamp: "2026-06-20T14:33:00Z"}` | 0.0 | `likely_human` |
+| `{software_tag: "Midjourney v6"}` | 0.9 | `likely_ai` |
+
+**Blind spot**: this checks for the *absence* of expected camera
+metadata, not whether the metadata is genuine — a motivated bad actor
+could fabricate plausible-looking EXIF fields on an AI-generated image
+and defeat this signal entirely.
+
 ## Known Limitations
 
 **Short-form text breaks the stylometric signal.** Sentence-length
