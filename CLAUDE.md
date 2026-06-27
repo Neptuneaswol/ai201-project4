@@ -107,4 +107,29 @@ is a separate deliverable for the student to record; this build log's
 "VIDEO GUIDE" section (added once all features are complete) will specify
 exactly what to show and say.
 
-## Stretch features: (not started)
+## Stretch: Ensemble Detection (+1pt)
+
+**Built**: `signals.get_repetition_signal` (bigram repetition rate, a
+phrase-level signal distinct from word-level TTR); `scoring.py` extended
+to a 3-way weighted ensemble (LLM 0.5 / stylometric 0.3 / repetition 0.2);
+`storage.py` gained a `repetition_score` column; `/submit` now returns a
+`signals` object with all three individual scores alongside the combined
+result. `planning.md` updated with the design (signal description,
+distinctness from existing signals, weighting/conflict-resolution
+rationale) before implementation, per spec instructions for stretch work.
+
+**Tested**: reran the calibration set plus a deliberately phrase-repetitive
+AI sample. Confirmed the new signal adds real discriminating power: a long
+AI paragraph with no literal repeated phrases scored 0.584 (`uncertain`),
+while a similar-length AI sample with a repeated transition phrase scored
+0.765 (`likely_ai`) — same LLM score (0.937) for both, so the repetition
+signal alone explains the different outcome.
+
+**Divergence from spec**: none for the feature itself. Side effect worth
+noting: re-weighting the combiner for 3 signals changed the classification
+of the README's original confidence-scoring example (a long AI paragraph
+moved from `likely_ai` under the 2-signal formula to `uncertain` under the
+3-signal formula) — README was updated to use current, accurate numbers
+throughout rather than leaving stale pre-ensemble values.
+
+## Stretch features: (remaining: provenance certificate, analytics dashboard, multi-modal support)
