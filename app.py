@@ -43,6 +43,13 @@ def submit():
     attribution = attribution_for(confidence)
     label = generate_label(attribution)
 
+    provenance_certificate = None
+    if storage.is_verified(creator_id):
+        provenance_certificate = (
+            "✓ Verified Human Creator — this creator has attested "
+            "this account belongs to a real person."
+        )
+
     record = {
         "content_id": content_id,
         "creator_id": creator_id,
@@ -69,6 +76,24 @@ def submit():
                 "stylometric_score": stylometric_score,
                 "repetition_score": repetition_score,
             },
+            "provenance_certificate": provenance_certificate,
+        }
+    )
+
+
+@app.route("/verify-human", methods=["POST"])
+def verify_human():
+    data = request.get_json(force=True)
+    creator_id = data["creator_id"]
+    attestation = data["attestation"]
+
+    storage.verify_creator(creator_id, attestation, datetime.now(timezone.utc).isoformat())
+
+    return jsonify(
+        {
+            "creator_id": creator_id,
+            "verified": True,
+            "message": "Creator verified. Future submissions will include a provenance certificate badge.",
         }
     )
 

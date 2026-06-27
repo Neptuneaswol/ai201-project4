@@ -44,6 +44,15 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS verified_creators (
+                creator_id TEXT PRIMARY KEY,
+                attestation TEXT,
+                verified_at TEXT
+            )
+            """
+        )
 
 
 def insert_submission(record: dict):
@@ -87,6 +96,25 @@ def insert_appeal(record: dict):
             """,
             record,
         )
+
+
+def verify_creator(creator_id: str, attestation: str, timestamp: str):
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO verified_creators (creator_id, attestation, verified_at)
+            VALUES (?, ?, ?)
+            """,
+            (creator_id, attestation, timestamp),
+        )
+
+
+def is_verified(creator_id: str) -> bool:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM verified_creators WHERE creator_id = ?", (creator_id,)
+        ).fetchone()
+        return row is not None
 
 
 def get_log(limit: int = 50):
