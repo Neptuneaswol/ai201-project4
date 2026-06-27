@@ -107,3 +107,34 @@ def get_repetition_signal(text: str) -> dict:
         "repetition_score": repetition_rate,
         "bigram_repetition_rate": repetition_rate,
     }
+
+
+KNOWN_GENERATIVE_TOOLS = (
+    "midjourney",
+    "dall-e",
+    "dalle",
+    "stable diffusion",
+    "stablediffusion",
+    "adobe firefly",
+)
+
+EXPECTED_CAMERA_FIELDS = ("camera_model", "gps_coordinates", "creation_timestamp")
+
+
+def get_metadata_signal(metadata: dict) -> dict:
+    """Multi-modal signal for the image_metadata content type. Higher
+    returned score = more AI-like (missing camera metadata, or a known
+    generative-tool software tag)."""
+    software_tag = str(metadata.get("software_tag", "")).lower()
+    matches_known_tool = any(tool in software_tag for tool in KNOWN_GENERATIVE_TOOLS)
+
+    present_fields = sum(1 for f in EXPECTED_CAMERA_FIELDS if metadata.get(f))
+    completeness_score = 1 - (present_fields / len(EXPECTED_CAMERA_FIELDS))
+
+    metadata_score = 0.9 if matches_known_tool else completeness_score
+
+    return {
+        "metadata_score": metadata_score,
+        "matches_known_generative_tool": matches_known_tool,
+        "present_camera_fields": present_fields,
+    }

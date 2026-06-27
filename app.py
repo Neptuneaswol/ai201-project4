@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import datetime, timezone
 
@@ -9,7 +10,12 @@ from flask_limiter.util import get_remote_address
 import storage
 from labels import generate_label
 from scoring import attribution_for, combine_scores
-from signals import get_llm_signal, get_repetition_signal, get_stylometric_signal
+from signals import (
+    get_llm_signal,
+    get_metadata_signal,
+    get_repetition_signal,
+    get_stylometric_signal,
+)
 
 load_dotenv()
 
@@ -28,18 +34,29 @@ limiter = Limiter(
 @limiter.limit("10 per minute;100 per day")
 def submit():
     data = request.get_json(force=True)
-    text = data["text"]
+    content_type = data.get("content_type", "text")
     creator_id = data.get("creator_id", "anonymous")
-
     content_id = str(uuid.uuid4())
-    llm_result = get_llm_signal(text)
-    llm_score = llm_result["ai_likelihood"]
-    stylometric_result = get_stylometric_signal(text)
-    stylometric_score = stylometric_result["stylometric_score"]
-    repetition_result = get_repetition_signal(text)
-    repetition_score = repetition_result["repetition_score"]
 
-    confidence = combine_scores(llm_score, stylometric_score, repetition_score)
+    llm_score = stylometric_score = repetition_score = metadata_score = None
+
+    if content_type == "image_metadata":
+        metadata = data["metadata"]
+        stored_text = json.dumps(metadata)
+        metadata_result = get_metadata_signal(metadata)
+        metadata_score = metadata_result["metadata_score"]
+        confidence = metadata_score
+    else:
+        text = data["text"]
+        stored_text = text
+        llm_result = get_llm_signal(text)
+        llm_score = llm_result["ai_likelihood"]
+        stylometric_result = get_stylometric_signal(text)
+        stylometric_score = stylometric_result["stylometric_score"]
+        repetition_result = get_repetition_signal(text)
+        repetition_score = repetition_result["repetition_score"]
+        confidence = combine_scores(llm_score, stylometric_score, repetition_score)
+
     attribution = attribution_for(confidence)
     label = generate_label(attribution)
 
@@ -53,12 +70,14 @@ def submit():
     record = {
         "content_id": content_id,
         "creator_id": creator_id,
-        "text": text,
+        "content_type": content_type,
+        "text": stored_text,
         "attribution": attribution,
         "confidence": confidence,
         "llm_score": llm_score,
         "stylometric_score": stylometric_score,
         "repetition_score": repetition_score,
+        "metadata_score": metadata_score,
         "label": label,
         "status": "classified",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -75,6 +94,7 @@ def submit():
                 "llm_score": llm_score,
                 "stylometric_score": stylometric_score,
                 "repetition_score": repetition_score,
+                "metadata_score": metadata_score,
             },
             "provenance_certificate": provenance_certificate,
         }

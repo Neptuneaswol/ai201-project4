@@ -22,12 +22,14 @@ def init_db():
             CREATE TABLE IF NOT EXISTS submissions (
                 content_id TEXT PRIMARY KEY,
                 creator_id TEXT,
+                content_type TEXT,
                 text TEXT,
                 attribution TEXT,
                 confidence REAL,
                 llm_score REAL,
                 stylometric_score REAL,
                 repetition_score REAL,
+                metadata_score REAL,
                 label TEXT,
                 status TEXT,
                 timestamp TEXT
@@ -60,11 +62,11 @@ def insert_submission(record: dict):
         conn.execute(
             """
             INSERT INTO submissions (
-                content_id, creator_id, text, attribution, confidence,
-                llm_score, stylometric_score, repetition_score, label, status, timestamp
+                content_id, creator_id, content_type, text, attribution, confidence,
+                llm_score, stylometric_score, repetition_score, metadata_score, label, status, timestamp
             ) VALUES (
-                :content_id, :creator_id, :text, :attribution, :confidence,
-                :llm_score, :stylometric_score, :repetition_score, :label, :status, :timestamp
+                :content_id, :creator_id, :content_type, :text, :attribution, :confidence,
+                :llm_score, :stylometric_score, :repetition_score, :metadata_score, :label, :status, :timestamp
             )
             """,
             record,
