@@ -179,4 +179,24 @@ additional metric," and a structured JSON response satisfies that while
 staying consistent with this project's API-only surface (no other
 endpoint renders HTML either).
 
-## Stretch features: (remaining: multi-modal support)
+## Stretch: Multi-Modal Support (+1pt)
+
+**Built**: `signals.get_metadata_signal` (dedicated signal for the new
+`image_metadata` content type — known generative-tool tag → 0.9, else
+`1 - present_camera_fields/3`). `/submit` now branches on a `content_type`
+field (default `"text"`, unchanged) and routes `image_metadata`
+submissions through this single signal instead of the text ensemble, then
+through the same downstream pipeline (bands, label, audit log,
+certificate). `storage.py` gained `content_type` and `metadata_score`
+columns. `planning.md` updated with the design before implementation.
+
+**Tested**: a regular text submission (unaffected baseline), a metadata
+blob with full genuine-looking EXIF fields (`metadata_score: 0.0`,
+`likely_human`), and a metadata blob with only a `"Midjourney v6"`
+software tag (`metadata_score: 0.9`, `likely_ai`) — confirmed via `GET
+/log` that both image_metadata entries recorded `content_type` and
+`metadata_score` correctly alongside the text entry.
+
+**Divergence from spec**: none.
+
+## Stretch features: all 4 complete (ensemble detection, provenance certificate, analytics dashboard, multi-modal support)
