@@ -158,4 +158,25 @@ alongside it — proving the badge doesn't suppress detection.
 
 **Divergence from spec**: none.
 
-## Stretch features: (remaining: analytics dashboard, multi-modal support)
+## Stretch: Analytics Dashboard (+1pt)
+
+**Built**: `storage.get_dashboard_stats()` computes detection pattern
+(count/percentage per attribution bucket), appeal rate, and average
+confidence per attribution bucket (chosen 3rd metric, as a calibration
+sanity check) from the SQLite store. `GET /dashboard` exposes it as JSON.
+`planning.md` updated with the design and metric choice/reasoning before
+implementation.
+
+**Tested**: 4 submissions (2 clearly human, 1 clearly AI, 1 borderline)
+plus 1 appeal. Confirmed `total_submissions: 4`, correct counts/
+percentages per bucket (1/1/2, 25%/25%/50%), `appeal_rate: 0.25`, and
+per-bucket average confidence values matching the actual submitted
+scores.
+
+**Divergence from spec**: returns JSON rather than an HTML page — the
+spec says "a view... showing detection patterns, appeal rates, and one
+additional metric," and a structured JSON response satisfies that while
+staying consistent with this project's API-only surface (no other
+endpoint renders HTML either).
+
+## Stretch features: (remaining: multi-modal support)
