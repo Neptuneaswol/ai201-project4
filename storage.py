@@ -27,6 +27,7 @@ def init_db():
                 confidence REAL,
                 llm_score REAL,
                 stylometric_score REAL,
+                repetition_score REAL,
                 label TEXT,
                 status TEXT,
                 timestamp TEXT
@@ -51,10 +52,10 @@ def insert_submission(record: dict):
             """
             INSERT INTO submissions (
                 content_id, creator_id, text, attribution, confidence,
-                llm_score, stylometric_score, label, status, timestamp
+                llm_score, stylometric_score, repetition_score, label, status, timestamp
             ) VALUES (
                 :content_id, :creator_id, :text, :attribution, :confidence,
-                :llm_score, :stylometric_score, :label, :status, :timestamp
+                :llm_score, :stylometric_score, :repetition_score, :label, :status, :timestamp
             )
             """,
             record,

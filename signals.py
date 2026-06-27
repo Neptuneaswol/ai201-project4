@@ -90,3 +90,20 @@ def get_stylometric_signal(text: str) -> dict:
         "sentence_length_variance": variance,
         "type_token_ratio": ttr,
     }
+
+
+def get_repetition_signal(text: str) -> dict:
+    """Ensemble signal 3: bigram repetition rate. Higher returned score =
+    more repetitive phrase-level structure (more AI-like)."""
+    words = re.findall(r"[A-Za-z']+", text.lower())
+    bigrams = list(zip(words, words[1:]))
+
+    if len(bigrams) < 2:
+        # Too little text to measure phrase-level repetition reliably.
+        return {"repetition_score": 0.5, "bigram_repetition_rate": None}
+
+    repetition_rate = 1 - (len(set(bigrams)) / len(bigrams))
+    return {
+        "repetition_score": repetition_rate,
+        "bigram_repetition_rate": repetition_rate,
+    }

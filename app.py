@@ -9,7 +9,7 @@ from flask_limiter.util import get_remote_address
 import storage
 from labels import generate_label
 from scoring import attribution_for, combine_scores
-from signals import get_llm_signal, get_stylometric_signal
+from signals import get_llm_signal, get_repetition_signal, get_stylometric_signal
 
 load_dotenv()
 
@@ -36,8 +36,10 @@ def submit():
     llm_score = llm_result["ai_likelihood"]
     stylometric_result = get_stylometric_signal(text)
     stylometric_score = stylometric_result["stylometric_score"]
+    repetition_result = get_repetition_signal(text)
+    repetition_score = repetition_result["repetition_score"]
 
-    confidence = combine_scores(llm_score, stylometric_score)
+    confidence = combine_scores(llm_score, stylometric_score, repetition_score)
     attribution = attribution_for(confidence)
     label = generate_label(attribution)
 
@@ -49,6 +51,7 @@ def submit():
         "confidence": confidence,
         "llm_score": llm_score,
         "stylometric_score": stylometric_score,
+        "repetition_score": repetition_score,
         "label": label,
         "status": "classified",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -61,6 +64,11 @@ def submit():
             "attribution": attribution,
             "confidence": confidence,
             "label": label,
+            "signals": {
+                "llm_score": llm_score,
+                "stylometric_score": stylometric_score,
+                "repetition_score": repetition_score,
+            },
         }
     )
 
