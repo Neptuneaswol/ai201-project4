@@ -227,6 +227,35 @@ Both texts get the same LLM score, but the repetition signal is what pulls
 the second one over the `likely_ai` threshold — demonstrating that it
 captures real information the other two signals miss on their own.
 
+## Stretch: Provenance Certificate
+
+Creators can earn a one-time "verified human" credential via
+`POST /verify-human` (`{creator_id, attestation}`), an honor-system sworn
+statement (e.g. *"I attest this work is my own original writing."*),
+stored per `creator_id` (not per submission) in a `verified_creators`
+table. Once verified, every future submission from that creator includes
+a `provenance_certificate` field with badge text distinct from the
+standard transparency label:
+
+> `"✓ Verified Human Creator — this creator has attested this account belongs to a real person."`
+
+**Design choice — additional badge, not an override**: the certificate is
+shown *alongside* the normal `label` field, never instead of it. The
+detection pipeline still runs and still flags content normally, even for
+verified creators — verification adds a trust signal for the reader, it
+doesn't let a creator's account bypass detection. Verified directly:
+submitting a deliberately AI-sounding sample under a verified `creator_id`
+still returned `"attribution": "likely_ai"` with the certificate badge
+shown next to the (un-suppressed) AI label, confirming the two are
+independent.
+
+**Real comparison**, same text submitted under two creator IDs:
+
+| `creator_id` | `provenance_certificate` | `label` |
+|---|---|---|
+| `maria-k` (verified) | `"✓ Verified Human Creator..."` | `"This content shows strong signs of human authorship."` |
+| `random-stranger` (not verified) | `null` | `"This content shows strong signs of human authorship."` |
+
 ## Known Limitations
 
 **Short-form text breaks the stylometric signal.** Sentence-length
