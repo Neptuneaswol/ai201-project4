@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
 import storage
-from signals import get_llm_signal
+from scoring import attribution_for, combine_scores
+from signals import get_llm_signal, get_stylometric_signal
 
 load_dotenv()
 
@@ -22,12 +23,14 @@ def submit():
     content_id = str(uuid.uuid4())
     llm_result = get_llm_signal(text)
     llm_score = llm_result["ai_likelihood"]
+    stylometric_result = get_stylometric_signal(text)
+    stylometric_score = stylometric_result["stylometric_score"]
 
-    # Placeholder confidence/label until Milestone 4 adds the second signal
-    # and real confidence-band logic.
-    confidence = llm_score
-    attribution = "likely_ai" if confidence >= 0.5 else "likely_human"
-    label = "Placeholder label - full scoring lands in Milestone 4."
+    confidence = combine_scores(llm_score, stylometric_score)
+    attribution = attribution_for(confidence)
+    # Placeholder label text until Milestone 5 adds the real transparency
+    # label variants.
+    label = f"Placeholder label - real label text lands in Milestone 5 (attribution: {attribution})."
 
     record = {
         "content_id": content_id,
@@ -36,7 +39,7 @@ def submit():
         "attribution": attribution,
         "confidence": confidence,
         "llm_score": llm_score,
-        "stylometric_score": None,
+        "stylometric_score": stylometric_score,
         "label": label,
         "status": "classified",
         "timestamp": datetime.now(timezone.utc).isoformat(),
