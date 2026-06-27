@@ -280,6 +280,36 @@ appeal rates, and one additional metric," and a structured JSON view
 satisfies that while staying consistent with this project's API-only
 surface.
 
+## 10. Stretch: Multi-Modal Support (+1pt)
+
+Adds a second content type, `image_metadata`, alongside the existing
+`text` type. `POST /submit` gains a `content_type` field (default
+`"text"`, preserving current behavior unchanged).
+
+- **What `image_metadata` looks like**: a JSON object with the kind of
+  fields a real camera/phone embeds — `camera_model`, `gps_coordinates`,
+  `creation_timestamp` — plus an optional `software_tag`.
+- **Signal used**: a single new **metadata-completeness heuristic** (pure
+  Python). The text-specific signals (LLM judgment, stylometrics,
+  repetition) don't apply to structured metadata, so this content type
+  uses its own dedicated signal rather than reusing the text ensemble.
+  - If `software_tag` names a known generative-image tool (Midjourney,
+    DALL-E, Stable Diffusion, Adobe Firefly, etc.) → strong AI-likely
+    signal (0.9) — a generative tool's own export tag is direct evidence.
+  - Otherwise, score is `1 - (present fields / 3)` across
+    `camera_model`, `gps_coordinates`, `creation_timestamp` — genuine
+    camera captures almost always have all three; AI image generators
+    typically have none of them, so a fully-empty set scores 1.0
+    (AI-like) and a fully-populated set scores 0.0 (human-like).
+- **What it misses**: this is checking for the *absence* of expected
+  camera metadata, not verifying the metadata is genuine — a sufficiently
+  motivated bad actor could fabricate plausible-looking EXIF fields on an
+  AI-generated image and defeat this signal entirely. This blind spot is
+  called out explicitly in the README.
+- Same downstream pipeline (confidence bands, label generation, audit
+  log, provenance certificate) applies regardless of content type — only
+  the signal-computation step branches on `content_type`.
+
 ## AI Tool Plan
 
 - **M3 (submission endpoint + first signal)**: provide the AI tool with the
