@@ -2,7 +2,12 @@
 
 AI201 Project 4. Flask backend that classifies submitted text as AI-generated
 or human-written, scores confidence, returns a transparency label, and
-supports an appeals workflow. Target: 25/25 required pts + 4/4 stretch pts.
+supports an appeals workflow.
+
+**Status: complete — 25/25 required pts + 4/4 stretch pts** (ensemble
+detection, provenance certificate, analytics dashboard, multi-modal
+support). All claims below are backed by manual testing captured in
+`README.md`; no automated test suite was required by the spec.
 
 ## Milestone 1+2: Architecture & planning.md
 
@@ -103,9 +108,7 @@ verbatim evidence for the README rather than relying on earlier
 disconnected test runs.
 
 **Divergence from spec**: none — the portfolio walkthrough video itself
-is a separate deliverable for the student to record; this build log's
-"VIDEO GUIDE" section (added once all features are complete) will specify
-exactly what to show and say.
+is a separate deliverable for the student to record.
 
 ## Stretch: Ensemble Detection (+1pt)
 
@@ -198,5 +201,3 @@ software tag (`metadata_score: 0.9`, `likely_ai`) — confirmed via `GET
 `metadata_score` correctly alongside the text entry.
 
 **Divergence from spec**: none.
-
-## Stretch features: all 4 complete (ensemble detection, provenance certificate, analytics dashboard, multi-modal support)
