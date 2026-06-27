@@ -3,8 +3,11 @@ from datetime import datetime, timezone
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 import storage
+from labels import generate_label
 from scoring import attribution_for, combine_scores
 from signals import get_llm_signal, get_stylometric_signal
 
@@ -13,8 +16,16 @@ load_dotenv()
 app = Flask(__name__)
 storage.init_db()
 
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=[],
+    storage_uri="memory://",
+)
+
 
 @app.route("/submit", methods=["POST"])
+@limiter.limit("10 per minute;100 per day")
 def submit():
     data = request.get_json(force=True)
     text = data["text"]
@@ -28,9 +39,7 @@ def submit():
 
     confidence = combine_scores(llm_score, stylometric_score)
     attribution = attribution_for(confidence)
-    # Placeholder label text until Milestone 5 adds the real transparency
-    # label variants.
-    label = f"Placeholder label - real label text lands in Milestone 5 (attribution: {attribution})."
+    label = generate_label(attribution)
 
     record = {
         "content_id": content_id,
@@ -52,6 +61,35 @@ def submit():
             "attribution": attribution,
             "confidence": confidence,
             "label": label,
+        }
+    )
+
+
+@app.route("/appeal", methods=["POST"])
+def appeal():
+    data = request.get_json(force=True)
+    content_id = data["content_id"]
+    creator_reasoning = data["creator_reasoning"]
+
+    submission = storage.get_submission(content_id)
+    if submission is None:
+        return jsonify({"error": f"No submission found for content_id {content_id}"}), 404
+
+    storage.update_submission_status(content_id, "under_review")
+    storage.insert_appeal(
+        {
+            "appeal_id": str(uuid.uuid4()),
+            "content_id": content_id,
+            "creator_reasoning": creator_reasoning,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+    )
+
+    return jsonify(
+        {
+            "content_id": content_id,
+            "status": "under_review",
+            "message": "Appeal received and logged for human review.",
         }
     )
 
