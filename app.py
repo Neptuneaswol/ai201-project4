@@ -132,5 +132,10 @@ def log():
     return jsonify({"entries": storage.get_log()})
 
 
+@app.route("/dashboard", methods=["GET"])
+def dashboard():
+    return jsonify(storage.get_dashboard_stats())
+
+
 if __name__ == "__main__":
     app.run(debug=True)

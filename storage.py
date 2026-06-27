@@ -117,6 +117,43 @@ def is_verified(creator_id: str) -> bool:
         return row is not None
 
 
+def get_dashboard_stats():
+    with get_conn() as conn:
+        submissions = [
+            dict(row) for row in conn.execute("SELECT * FROM submissions").fetchall()
+        ]
+        appealed_content_ids = {
+            row["content_id"]
+            for row in conn.execute("SELECT DISTINCT content_id FROM appeals").fetchall()
+        }
+
+    total = len(submissions)
+    buckets = ("likely_ai", "uncertain", "likely_human")
+
+    detection_pattern = {}
+    average_confidence_by_attribution = {}
+    for bucket in buckets:
+        bucket_submissions = [s for s in submissions if s["attribution"] == bucket]
+        count = len(bucket_submissions)
+        detection_pattern[bucket] = {
+            "count": count,
+            "percentage": (count / total * 100) if total else 0.0,
+        }
+        average_confidence_by_attribution[bucket] = (
+            sum(s["confidence"] for s in bucket_submissions) / count if count else None
+        )
+
+    appealed_count = sum(1 for s in submissions if s["content_id"] in appealed_content_ids)
+    appeal_rate = (appealed_count / total) if total else 0.0
+
+    return {
+        "total_submissions": total,
+        "detection_pattern": detection_pattern,
+        "appeal_rate": appeal_rate,
+        "average_confidence_by_attribution": average_confidence_by_attribution,
+    }
+
+
 def get_log(limit: int = 50):
     with get_conn() as conn:
         submissions = [
