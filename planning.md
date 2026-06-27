@@ -258,6 +258,28 @@ reader and lets them weigh both.
   instead of, the normal `label` field, so a verified creator submitting
   AI-generated content still gets flagged by the pipeline as usual.
 
+## 9. Stretch: Analytics Dashboard (+1pt)
+
+`GET /dashboard` returns three computed metrics over all submissions in
+the SQLite store:
+
+1. **Detection pattern** — count and percentage of submissions in each
+   attribution bucket (`likely_ai` / `uncertain` / `likely_human`).
+2. **Appeal rate** — `(# submissions with at least one appeal) / (total
+   submissions)`.
+3. **Average confidence by attribution class** (chosen 3rd metric) — the
+   mean `confidence` score within each bucket. This is a useful sanity
+   check on calibration: if `likely_ai` submissions average close to 0.71
+   (just over the threshold) rather than closer to 1.0, that's a signal
+   the threshold band is doing more of the classifying than strong signal
+   agreement is — worth knowing for anyone tuning the weights later.
+
+Returned as JSON (consistent with the rest of the API) rather than an
+HTML page — the spec asks for "a view... showing detection patterns,
+appeal rates, and one additional metric," and a structured JSON view
+satisfies that while staying consistent with this project's API-only
+surface.
+
 ## AI Tool Plan
 
 - **M3 (submission endpoint + first signal)**: provide the AI tool with the
