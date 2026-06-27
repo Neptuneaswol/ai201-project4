@@ -230,6 +230,34 @@ documented 3-way ensemble.
   likely_human, else uncertain) — only the score that feeds those bands
   now reflects three signals instead of two.
 
+## 8. Stretch: Provenance Certificate (+1pt)
+
+A "verified human" credential a creator can earn once, that travels with
+all their future submissions as an **additional badge alongside** the
+normal transparency label — it does not override or suppress the
+detection pipeline's result. Overriding would let a verified creator's
+account silently bypass detection, which defeats the point of having a
+pipeline at all; an additional badge keeps both signals visible to the
+reader and lets them weigh both.
+
+- **Who can verify**: any `creator_id`, once.
+- **Verification step**: `POST /verify-human` with `{creator_id,
+  attestation}`, where `attestation` is a required sworn statement (e.g.
+  "I attest this work is my own original writing"). This is intentionally
+  a manual, honor-system attestation rather than an automated check — the
+  spec explicitly scopes this feature as "an additional verification
+  step," not a new detection signal.
+- **Storage**: a creator-level (not submission-level) `verified_creators`
+  table — `creator_id`, `attestation`, `verified_at`. A creator verifies
+  once; it applies to every subsequent submission under that `creator_id`.
+- **Display**: `/submit` checks whether `creator_id` is verified and, if
+  so, includes a `provenance_certificate` field in the response (and
+  audit log) with badge text distinct from the three transparency label
+  variants — e.g. `"✓ Verified Human Creator — this creator has attested
+  this account belongs to a real person."` This is shown *next to*, never
+  instead of, the normal `label` field, so a verified creator submitting
+  AI-generated content still gets flagged by the pipeline as usual.
+
 ## AI Tool Plan
 
 - **M3 (submission endpoint + first signal)**: provide the AI tool with the
