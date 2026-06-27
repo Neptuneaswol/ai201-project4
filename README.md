@@ -256,6 +256,40 @@ independent.
 | `maria-k` (verified) | `"✓ Verified Human Creator..."` | `"This content shows strong signs of human authorship."` |
 | `random-stranger` (not verified) | `null` | `"This content shows strong signs of human authorship."` |
 
+## Stretch: Analytics Dashboard
+
+`GET /dashboard` returns three computed metrics from the SQLite store,
+as JSON (consistent with the rest of this API-only project rather than an
+HTML page):
+
+1. **Detection pattern** — count and percentage of submissions per
+   attribution bucket.
+2. **Appeal rate** — appealed submissions / total submissions.
+3. **Average confidence by attribution class** (chosen 3rd metric) — a
+   calibration sanity check: if `likely_ai` averages land close to the
+   0.70 threshold rather than near 1.0, that signals the band is doing
+   more work than strong signal agreement.
+
+**Real output** after 4 submissions (2 human, 1 AI, 1 borderline) and 1
+appeal:
+
+```json
+{
+  "total_submissions": 4,
+  "detection_pattern": {
+    "likely_ai": {"count": 1, "percentage": 25.0},
+    "uncertain": {"count": 1, "percentage": 25.0},
+    "likely_human": {"count": 2, "percentage": 50.0}
+  },
+  "appeal_rate": 0.25,
+  "average_confidence_by_attribution": {
+    "likely_ai": 0.7395228919153869,
+    "uncertain": 0.455875,
+    "likely_human": 0.07395647969052224
+  }
+}
+```
+
 ## Known Limitations
 
 **Short-form text breaks the stylometric signal.** Sentence-length
