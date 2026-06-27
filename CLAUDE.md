@@ -132,4 +132,30 @@ moved from `likely_ai` under the 2-signal formula to `uncertain` under the
 3-signal formula) — README was updated to use current, accurate numbers
 throughout rather than leaving stale pre-ensemble values.
 
-## Stretch features: (remaining: provenance certificate, analytics dashboard, multi-modal support)
+## Stretch: Provenance Certificate (+1pt)
+
+**Built**: `POST /verify-human` (`storage.verify_creator`) lets a
+`creator_id` earn a persistent `verified_human` status via a one-time
+sworn attestation, stored in a new `verified_creators` table.
+`/submit` now checks `storage.is_verified(creator_id)` and, if true,
+adds a `provenance_certificate` field with badge text distinct from the
+3 transparency label variants. `planning.md` updated with the design
+(who can verify, the attestation step, storage, and the
+"badge-not-override" decision) before implementation.
+
+**Design decision (made with the user)**: the certificate is an
+*additional* badge shown alongside the normal label, not a replacement —
+chosen over letting verification override detection, because an override
+would let a verified account silently bypass the pipeline, defeating the
+point of having one.
+
+**Tested**: verified `maria-k`, submitted clearly-human text under that
+ID (certificate badge appears, label unaffected), submitted the same text
+under an unverified ID (`provenance_certificate: null`, identical label),
+then submitted clearly AI-sounding text under the *verified* ID and
+confirmed it still returned `attribution: likely_ai` with the badge shown
+alongside it — proving the badge doesn't suppress detection.
+
+**Divergence from spec**: none.
+
+## Stretch features: (remaining: analytics dashboard, multi-modal support)
