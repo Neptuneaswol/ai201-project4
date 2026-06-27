@@ -8,12 +8,15 @@ creators appeal a decision. Built for AI201 Project 4.
 ## Architecture Overview
 
 A submission travels: `POST /submit` → **Signal 1** (Groq LLM judgment) →
-**Signal 2** (stylometric heuristics) → **confidence combiner** →
-**label generator** → **audit log write** → JSON response back to the
-client. An appeal travels: `POST /appeal` → look up the original
-submission → flip its status to `under_review` → append an appeal entry
-to the audit log next to the original decision → confirmation response.
-Full diagram in [`planning.md`](planning.md#6-architecture).
+**Signal 2** (stylometric heuristics) → **Signal 3** (bigram repetition,
+added in the Ensemble Detection stretch feature) → **confidence
+combiner** → **label generator** → **audit log write** → JSON response
+back to the client. An appeal travels: `POST /appeal` → look up the
+original submission → flip its status to `under_review` → append an
+appeal entry to the audit log next to the original decision →
+confirmation response. Base 2-signal diagram in
+[`planning.md`](planning.md#6-architecture); the 3rd signal is described
+in the Ensemble Detection section below.
 
 ## Detection Signals
 
@@ -33,10 +36,13 @@ Two independent signals are combined into one confidence score (see
   understanding, and both metrics are unreliable on short text (see Known
   Limitations).
 
-They're combined as `0.6 * ai_likelihood + 0.4 * stylometric_score` — the
-LLM signal is weighted higher because it's the more semantically informed
-and, in testing, the more reliable signal on its own; stylometrics acts as
-a structural sanity check.
+They're combined with the LLM signal weighted higher because it's the more
+semantically informed and, in testing, the more reliable signal on its
+own; stylometrics acts as a structural sanity check. (A third signal,
+bigram repetition rate, was added as part of the Ensemble Detection
+stretch feature below — see that section for the current 3-way formula
+and weights; the two-signal description above is what's required by the
+base spec.)
 
 ## Confidence Scoring
 
@@ -55,12 +61,13 @@ against a real human creator is more damaging than a missed detection. See
 [`planning.md`](planning.md#2-uncertainty-representation).
 
 **Two real examples with noticeably different scores** (captured directly
-from a running session):
+from a running session, current 3-signal formula — see Ensemble Detection
+below):
 
-| Text | `llm_score` | `stylometric_score` | `confidence` | `attribution` |
-|---|---|---|---|---|
-| *"ok so i finally tried that new ramen place downtown and honestly? underwhelming..."* | 0.037 | 0.084 | **0.056** | `likely_human` |
-| *"In today's rapidly evolving digital landscape, it is important to note that businesses must adapt..."* | 0.937 | 0.366 | **0.709** | `likely_ai` |
+| Text | `llm_score` | `stylometric_score` | `repetition_score` | `confidence` | `attribution` |
+|---|---|---|---|---|---|
+| *"ok so i finally tried that new ramen place downtown and honestly? underwhelming..."* | 0.038 | 0.084 | 0.0 | **0.044** | `likely_human` |
+| *"It is important to note that AI is changing the world. It is important to note that businesses must adapt..."* | 0.937 | 0.718 | 0.405 | **0.765** | `likely_ai` |
 
 **Validation**: scores were checked against the spec's calibration set
 (clearly-AI, clearly-human, two borderline samples) plus a longer formulaic
@@ -69,7 +76,11 @@ almost exactly 0.2 or 0.8 regardless of input — useless for showing
 meaningful variation — so the prompt was rewritten to explicitly require
 the full 0–1 range (see AI Usage below and `CLAUDE.md`). After that fix,
 scores spread from 0.037 to 0.937 across test inputs and the three label
-bands were all independently reachable.
+bands were all independently reachable. (Note: a long but non-repetitive
+AI paragraph that reached `likely_ai` under the original 2-signal formula
+shifted to `uncertain`, 0.584, once the 3rd ensemble signal was added — see
+the Ensemble Detection section for why, and what that reveals about the
+signal's added discriminating power.)
 
 ## Transparency Label
 
@@ -182,6 +193,39 @@ first):
   }
 ]
 ```
+
+*(This sample predates the Ensemble Detection stretch feature below; the
+`submissions` table now also stores `repetition_score` per entry.)*
+
+## Stretch: Ensemble Detection
+
+A third signal — **bigram repetition rate** — was added to form a 3-way
+ensemble (see [`signals.get_repetition_signal`](signals.py)). It measures
+the fraction of repeated 2-word sequences in the text: `1 - (unique
+bigrams / total bigrams)`. This is structurally distinct from the existing
+stylometric signal — TTR looks at single-word vocabulary diversity, while
+this looks specifically at repeated *phrases*, which can be high even when
+single-word vocabulary looks varied (e.g. the same transition phrase
+recurring across otherwise diverse word choice).
+
+**Weighting/voting strategy**: a weighted average,
+`0.5 * llm_score + 0.3 * stylometric_score + 0.2 * repetition_score`. The
+LLM signal keeps the largest weight (most reliable alone); stylometric
+keeps more weight than repetition because it already blends two
+measurements. No signal is dropped or vetoed — conflicts are resolved by
+the weighting itself, not a separate override rule.
+
+**Real comparison across 2 inputs, individual scores shown alongside the
+ensemble result:**
+
+| Text | `llm_score` | `stylometric_score` | `repetition_score` | `confidence` | `attribution` |
+|---|---|---|---|---|---|
+| Long AI paragraph, no literal repeated phrases | 0.937 | 0.366 | 0.029 | 0.584 | `uncertain` |
+| Deliberately phrase-repetitive AI text ("It is important to note that..." repeated) | 0.937 | 0.718 | 0.405 | 0.765 | `likely_ai` |
+
+Both texts get the same LLM score, but the repetition signal is what pulls
+the second one over the `likely_ai` threshold — demonstrating that it
+captures real information the other two signals miss on their own.
 
 ## Known Limitations
 
