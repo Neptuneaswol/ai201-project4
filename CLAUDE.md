@@ -17,7 +17,26 @@ for milestones 3-5.
 
 **Divergence from spec**: none yet.
 
-## Milestone 3: (not started)
+## Milestone 3: Submission endpoint + Signal 1 + audit log
+
+**Built**: `app.py` (Flask app, `POST /submit`, `GET /log`), `signals.py`
+(`get_llm_signal` — Groq `llama-3.3-70b-versatile`, returns
+`ai_likelihood` + `rationale`), `storage.py` (SQLite-backed audit log with
+`submissions` and `appeals` tables). `/submit` returns `content_id`,
+`attribution`, a placeholder `confidence` (currently just the raw LLM
+score), and a placeholder `label` string — both get replaced with real
+logic in Milestones 4/5 per the spec's incremental build order.
+
+**Tested**: ran the Flask dev server locally and posted 3 submissions via
+PowerShell `Invoke-RestMethod` (clearly human travel-diary text → 0.2,
+clearly AI-sounding paragraph → 0.8, casual human review text → 0.2),
+confirmed `GET /log` returned all 3 as structured JSON entries with
+timestamp, attribution, and score.
+
+**Divergence from spec**: none — matches the spec's Milestone 3
+checkpoint (Flask app runs, `/submit` returns content_id + attribution +
+placeholder confidence, audit log captures structured entries, `/log`
+returns them).
 
 ## Milestone 4: (not started)
 
