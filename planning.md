@@ -196,6 +196,40 @@ reasoning; the system looks up the original submission, flips its status to
 original classification, and confirms receipt — no re-classification
 happens automatically.
 
+## 7. Stretch: Ensemble Detection (+1pt)
+
+Adding a **3rd detection signal — bigram repetition rate** — to form a
+documented 3-way ensemble.
+
+- **What it measures**: the fraction of repeated bigrams (2-word sequences)
+  in the text. AI-generated text, especially longer passages, tends to
+  reuse the same short phrases and transition patterns; human writing is
+  generally less repetitive at the phrase level.
+- **Why it's genuinely distinct from the existing two signals**: signal 2
+  (stylometrics) measures sentence-length uniformity and single-word
+  vocabulary diversity — it has no notion of phrase-level repetition.
+  Signal 3 looks specifically at repeated multi-word sequences, which can
+  be high even when single-word vocabulary (TTR) looks diverse (e.g. the
+  same 2-3 word transition phrases recurring across otherwise varied
+  vocabulary).
+- **What it misses**: short text again limits reliability (few bigrams to
+  measure repetition over); and intentionally repetitive human writing
+  (refrains, slogans) will also score high here, the same blind spot
+  signal 2 has at the word level.
+- **Voting/weighting strategy**: weighted average, re-balanced to
+  `0.5 * llm_score + 0.3 * stylometric_score + 0.2 * repetition_score`.
+  The LLM signal keeps the largest weight (still the most reliable single
+  signal). Stylometric keeps more weight than repetition because it
+  combines two measurements (variance + TTR) into one score already.
+  Repetition is the smallest weight because it's the newest, least-tested
+  signal and is highly sensitive to text length. No signal is dropped or
+  vetoed — all three always contribute, so a single noisy signal can't
+  unilaterally flip the result; conflicts are resolved by the
+  weighting itself rather than a separate override rule.
+- **Band thresholds**: unchanged from section 2 (≥0.70 likely_ai, <0.30
+  likely_human, else uncertain) — only the score that feeds those bands
+  now reflects three signals instead of two.
+
 ## AI Tool Plan
 
 - **M3 (submission endpoint + first signal)**: provide the AI tool with the
