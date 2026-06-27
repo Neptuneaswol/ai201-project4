@@ -88,6 +88,23 @@ timestamp) appears nested under the original submission. Sent 12 rapid
 
 **Divergence from spec**: none.
 
-## Milestone 6: (not started)
+## Milestone 6: README + AI usage
+
+**Built**: `README.md` covering architecture overview, both detection
+signals (what each measures/misses), confidence scoring with a real
+high/low example pair, all 3 verbatim transparency labels, a real appeal
+transcript, rate-limit reasoning + real 10×200/2×429 evidence, a real
+3-entry audit log (with a nested appeal), known limitations, spec
+reflection, and an AI usage section with 2 concrete instances.
+
+**Tested**: ran a fresh end-to-end session (3 submissions spanning all
+three attribution bands + 1 appeal) specifically to capture real,
+verbatim evidence for the README rather than relying on earlier
+disconnected test runs.
+
+**Divergence from spec**: none — the portfolio walkthrough video itself
+is a separate deliverable for the student to record; this build log's
+"VIDEO GUIDE" section (added once all features are complete) will specify
+exactly what to show and say.
 
 ## Stretch features: (not started)
