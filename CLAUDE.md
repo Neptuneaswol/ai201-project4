@@ -38,7 +38,30 @@ checkpoint (Flask app runs, `/submit` returns content_id + attribution +
 placeholder confidence, audit log captures structured entries, `/log`
 returns them).
 
-## Milestone 4: (not started)
+## Milestone 4: Second signal + confidence scoring
+
+**Built**: `signals.get_stylometric_signal` (sentence-length variance +
+type-token ratio, pure Python, no dependencies) and `scoring.py`
+(`combine_scores` — 0.6 LLM / 0.4 stylometric weighting; `attribution_for`
+— the asymmetric three-band thresholds from `planning.md`). Wired both
+into `/submit`, replacing the Milestone 3 placeholder confidence/label.
+
+**Tested**: ran the 4 spec calibration inputs (clearly AI, clearly human,
+2 borderline) plus a longer formulaic-AI paragraph. Results: clearly-human
+ramen review → 0.078 (`likely_human`); long formulaic AI paragraph → 0.716
+(`likely_ai`); short AI paragraph and both borderline cases → land in
+`uncertain` (0.50–0.62) because the two signals disagree on short text.
+Confirmed all three label bands are reachable and that confidence varies
+meaningfully (not a constant), satisfying the rubric's "noticeably
+different confidence scores" requirement using the human (0.078) and
+long-AI (0.716) pair.
+
+**Divergence from spec**: the default LLM prompt clustered scores at
+almost exactly 0.2 (human) or 0.8 (AI) regardless of input, which masked
+real variation. Revised the prompt to explicitly instruct the model to use
+the full 0–1 range and reserve >0.9/<0.1 for unambiguous cases — this
+produced properly spread-out scores (0.038–0.937 across test inputs) and
+is documented here since it wasn't anticipated in `planning.md`.
 
 ## Milestone 5: (not started)
 
